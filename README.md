@@ -16,6 +16,7 @@ Bare-metal peripheral drivers for the **STM32F103C8T6 (Blue Pill)**, written in 
 - [Software Requirements](#software-requirements)
 - [Getting Started](#getting-started)
 - [Usage Example](#usage-example)
+- [UART Demo: STM32 to Arduino](#uart-demo-stm32-to-arduino)
 - [Driver API Reference](#driver-api-reference)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
@@ -43,6 +44,9 @@ This project is a collection of peripheral drivers for the STM32F1 series, built
 
 ```
 stm32f1_drivers/
+├── docs/                            # Demo photos and screenshots
+│   ├── uart_demo_setup.jpg
+│   └── arduino_uart_receiver.png
 ├── stm32f1xx_drivers/               # STM32CubeIDE project
 │   ├── drivers/
 │   │   ├── Inc/                     # Driver header files
@@ -70,19 +74,22 @@ stm32f1_drivers/
 - STM32F103C8T6 board (Blue Pill)
 - ST-Link V2 programmer/debugger
 - Jumper wires, breadboard, LED and resistor for the examples
+- Push button (for the UART demo)
+- Arduino UNO and USB cable (receiver for the UART demo)
 
 ## Software Requirements
 
 - [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html)
 - [STM32CubeMX](https://www.st.com/en/development-tools/stm32cubemx.html)
 - [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) for flashing
+- [Arduino IDE](https://www.arduino.cc/en/software) (for the UART demo receiver)
 
 ## Getting Started
 
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/<abhi98323>/stm32f1_drivers.git
+git clone https://github.com/abhi98323/stm32f1_drivers.git
 ```
 
 **2. Import into STM32CubeIDE**
@@ -134,6 +141,60 @@ int main(void)
 }
 ```
 
+## UART Demo: STM32 to Arduino
+
+This demo tests the USART driver on real hardware. The Blue Pill sends a string over UART at **115200 baud** to an Arduino UNO, which reads each received character and prints it to the Arduino IDE Serial Monitor.
+
+![STM32 Blue Pill connected to an Arduino UNO for the UART test](docs/uart_demo_setup.jpg)
+
+**Wiring**
+
+| Blue Pill (STM32) | Arduino UNO |
+|-------------------|-------------|
+| PA9 (USART1 TX) | RX (pin 0) |
+| PA10 (USART1 RX) | TX (pin 1) |
+| GND | GND |
+
+> Disconnect the TX/RX wires from pins 0 and 1 while uploading the Arduino sketch, since those pins are shared with the USB serial connection.
+
+**Arduino receiver sketch (`001UARTRxString.ino`)**
+
+```cpp
+void setup() {
+  Serial.begin(115200);
+
+  // Define the LED pin as Output
+  pinMode(13, OUTPUT);
+
+  Serial.println("Arduino UART Receiver");
+  Serial.println("-----------------------------");
+}
+
+void loop() {
+  digitalWrite(13, LOW);
+
+  // wait until something is received
+  while (!Serial.available());
+  digitalWrite(13, HIGH);
+
+  // read the data
+  char in_read = Serial.read();
+
+  // print the data
+  Serial.print(in_read);
+}
+```
+
+The on-board LED (pin 13) turns on whenever a byte is received.
+
+**Result**
+
+Open the Serial Monitor at 115200 baud. The Arduino prints its "Arduino UART Receiver" banner and then the characters sent by the STM32.
+
+![Arduino Serial Monitor showing the UART receiver output](docs/arduino_uart_receiver.png)
+
+> The two garbage characters before the banner are boot noise from the Arduino resetting when the Serial Monitor opens.
+
 ## Driver API Reference
 
 ### GPIO
@@ -158,6 +219,7 @@ int main(void)
 - [x] SPI driver
 - [x] I2C driver
 - [x] USART driver
+- [x] UART test with Arduino UNO
 - [ ] ADC driver
 - [ ] Timer and PWM driver
 
